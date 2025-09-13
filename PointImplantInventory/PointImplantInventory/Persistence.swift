@@ -7,25 +7,32 @@
 
 import CoreData
 
-struct PersistenceController {
-    static let shared = PersistenceController()
+/// Core Data stack with background context support
+class CoreDataStack: ObservableObject {
+    static let shared = CoreDataStack()
 
     @MainActor
-    static let preview: PersistenceController = {
-        let result = PersistenceController(inMemory: true)
+    static let preview: CoreDataStack = {
+        let result = CoreDataStack(inMemory: true)
         let viewContext = result.container.viewContext
+        
         // Create sample data for preview
+        let warehouse = Warehouse(context: viewContext)
+        warehouse.id = UUID()
+        warehouse.name = "Main Warehouse"
+        warehouse.isDefault = true
+        
         for i in 0..<5 {
             let newOperation = Operation(context: viewContext)
             newOperation.id = UUID()
-            newOperation.operationName = "Sample Operation \(i + 1)"
+            newOperation.name = "Sample Operation \(i + 1)"
             newOperation.createdAt = Date()
+            newOperation.warehouse = warehouse
         }
+        
         do {
             try viewContext.save()
         } catch {
-            // Replace this implementation with code to handle the error appropriately.
-            // fatalError() causes the application to generate a crash log and terminate. You should not use this function in a shipping application, although it may be useful during development.
             let nsError = error as NSError
             fatalError("Unresolved error \(nsError), \(nsError.userInfo)")
         }
@@ -36,25 +43,48 @@ struct PersistenceController {
 
     init(inMemory: Bool = false) {
         container = NSPersistentContainer(name: "PointImplantInventory")
+        
         if inMemory {
             container.persistentStoreDescriptions.first!.url = URL(fileURLWithPath: "/dev/null")
+        } else {
+            // Configure persistent store for better performance
+            let storeDescription = container.persistentStoreDescriptions.first!
+            storeDescription.setOption(true as NSNumber, forKey: NSPersistentHistoryTrackingKey)
+            storeDescription.setOption(true as NSNumber, forKey: NSPersistentStoreRemoteChangeNotificationPostOptionKey)
         }
+        
         container.loadPersistentStores(completionHandler: { (storeDescription, error) in
             if let error = error as NSError? {
-                // Replace this implementation with code to handle the error appropriately.
-                // fatalError() causes the application to generate a crash log and terminate. You should not use this function in a shipping application, although it may be useful during development.
-
-                /*
-                 Typical reasons for an error here include:
-                 * The parent directory does not exist, cannot be created, or disallows writing.
-                 * The persistent store is not accessible, due to permissions or data protection when the device is locked.
-                 * The device is out of space.
-                 * The store could not be migrated to the current model version.
-                 Check the error message to determine what the actual problem was.
-                 */
                 fatalError("Unresolved error \(error), \(error.userInfo)")
             }
         })
+        
+        // Configure contexts
         container.viewContext.automaticallyMergesChangesFromParent = true
+        container.viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+    }
+    
+    /// Perform work on a background context
+    /// - Parameter block: Block to execute on background context
+    func performBackgroundTask(_ block: @escaping (NSManagedObjectContext) -> Void) {
+        container.performBackgroundTask(block)
+    }
+    
+    /// Save the main context
+    func save() {
+        let context = container.viewContext
+        
+        if context.hasChanges {
+            do {
+                try context.save()
+            } catch {
+                let nsError = error as NSError
+                fatalError("Unresolved error \(nsError), \(nsError.userInfo)")
+            }
+        }
     }
 }
+
+// MARK: - Legacy Support
+
+typealias PersistenceController = CoreDataStack

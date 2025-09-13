@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<model type="com.apple.IDECoreDataModeler.DataModel" documentVersion="1.0" lastSavedToolsVersion="23788.4" systemVersion="24G90" minimumToolsVersion="Automatic" sourceLanguage="Swift" userDefinedModelVersionIdentifier="">
+    <entity name="Operation" representedClassName="Operation" syncable="YES" codeGenerationType="class">
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="operationName" optional="YES" attributeType="String"/>
+        <relationship name="scanitems" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="ScanItem" inverseName="operation" inverseEntity="ScanItem"/>
+        <relationship name="warehouse" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Warehouse" inverseName="operations" inverseEntity="Warehouse"/>
+    </entity>
+    <entity name="ScanItem" representedClassName="ScanItem" syncable="YES" codeGenerationType="class">
+        <attribute name="gtin" optional="YES" attributeType="String"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="lotNumber" optional="YES" attributeType="String"/>
+        <attribute name="productionDate" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="refCode" optional="YES" attributeType="String"/>
+        <relationship name="operation" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Operation" inverseName="scanitems" inverseEntity="Operation"/>
+    </entity>
+    <entity name="Warehouse" representedClassName="Warehouse" syncable="YES" codeGenerationType="class">
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="isDefault" optional="YES" attributeType="Boolean" usesScalarValueType="YES"/>
+        <attribute name="warehouseName" optional="YES" attributeType="String"/>
+        <relationship name="operations" optional="YES" toMany="YES" deletionRule="Deny" destinationEntity="Operation" inverseName="warehouse" inverseEntity="Operation"/>
+    </entity>
+</model>
